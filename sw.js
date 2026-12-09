@@ -1,14 +1,31 @@
-// Caches the app shell so the form opens without signal.
-// Google Apps Script calls always go to the network.
-const CACHE = 'tally-v3';
+// Offline cache for the app shell. Always tries the network first, so updates reach phones.
+// Google Apps Script calls are cross-site and are never cached.
+const CACHE = 'tally-v4';
 const ASSETS = ['./', 'index.html', 'app.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', e => {
+  self.skipWaiting();
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+});
+
+self.addEventListener('activate', e => {
+  e.waitUntil(
+    caches.keys()
+      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
+      .then(() => self.clients.claim())
+  );
 });
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
-  if (e.request.url.includes('script.google') || e.request.url.includes('googleusercontent')) return;
-  e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+  if (new URL(e.request.url).origin !== self.location.origin) return;
+  e.respondWith(
+    fetch(e.request)
+      .then(r => {
+        const copy = r.clone();
+        caches.open(CACHE).then(c => c.put(e.request, copy));
+        return r;
+      })
+      .catch(() => caches.match(e.request))
+  );
 });
