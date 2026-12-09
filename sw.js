@@ -1,6 +1,6 @@
 // Caches the app shell so the form opens without signal.
 // Google Apps Script calls always go to the network.
-const CACHE = 'tally-v1';
+const CACHE = 'tally-v2';
 const ASSETS = ['./', 'index.html', 'app.js', 'manifest.json', 'icon.svg'];
 
 self.addEventListener('install', e => {
