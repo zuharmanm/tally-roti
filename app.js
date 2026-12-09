@@ -1,5 +1,4 @@
 // Tally Roti - front end.
-// Replace the API value with the Apps Script Web app URL from Code.gs deployment.
 const API = 'https://script.google.com/macros/s/AKfycbz-h4uegMD5xdUi2Et_ByCXVx9B1GDwCSvn6Cr4yzIhWkjD9Tt3kmeYuxMOHnapN9Mh/exec';
 const QUEUE_KEY = 'tally-queue';
 const REASONS = ['Tak sampai', 'Rosak', 'Salah kiraan', 'Lain-lain'];
@@ -11,6 +10,22 @@ function esc(s) {
 }
 function msg(text) { $('status').textContent = text; }
 
+// Apps Script blocks normal cross-site requests, so calls go through a script tag (JSONP).
+function jsonp(params) {
+  return new Promise((resolve, reject) => {
+    const name = 'tally_cb_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+    const qs = Object.entries(Object.assign({}, params, { callback: name }))
+      .map(([k, v]) => encodeURIComponent(k) + '=' + encodeURIComponent(v)).join('&');
+    const s = document.createElement('script');
+    const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 20000);
+    function cleanup() { clearTimeout(timer); delete window[name]; s.remove(); }
+    window[name] = data => { cleanup(); resolve(data); };
+    s.onerror = () => { cleanup(); reject(new Error('network')); };
+    s.src = API + '?' + qs;
+    document.body.appendChild(s);
+  });
+}
+
 // First run: ask for the branch access code once and remember it on this phone.
 function ensureToken() {
   if (!localStorage.getItem('tally-token')) {
@@ -21,8 +36,8 @@ function ensureToken() {
 
 async function loadSkus() {
   try {
-    const r = await fetch(API + '?action=skus');
-    const d = await r.json();
+    const d = await jsonp({ action: 'skus' });
+    if (!d.ok) throw new Error(d.error);
     skus = d.skus;
     localStorage.setItem('tally-skus', JSON.stringify(skus));
   } catch (e) {
@@ -98,13 +113,8 @@ function validate(p, all) {
   return '';
 }
 
-async function send(payload) {
-  const r = await fetch(API, {
-    method: 'POST',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  return r.json();
+function send(payload) {
+  return jsonp({ action: 'save', payload: JSON.stringify(payload) });
 }
 
 function queue(p) {
