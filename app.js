@@ -1,6 +1,6 @@
 // Tally Roti - front end.
 // Replace the API value with the Apps Script Web app URL from Code.gs deployment.
-const API = 'PASTE_APPS_SCRIPT_WEB_APP_URL_HERE';
+const API = 'https://script.google.com/macros/s/AKfycbz-h4uegMD5xdUi2Et_ByCXVx9B1GDwCSvn6Cr4yzIhWkjD9Tt3kmeYuxMOHnapN9Mh/exec';
 const QUEUE_KEY = 'tally-queue';
 const REASONS = ['Tak sampai', 'Rosak', 'Salah kiraan', 'Lain-lain'];
 const $ = id => document.getElementById(id);
